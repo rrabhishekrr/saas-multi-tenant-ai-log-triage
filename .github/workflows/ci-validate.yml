@@ -1,0 +1,34 @@
+# Credential-free validation. This workflow must not gain AWS keys, OIDC
+# role assumption, or a pip install. The smoke test uses the synthetic fixture.
+
+name: ci-validate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: JSON syntax and local smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate JSON syntax
+        run: python -m json.tool data/sample_cloudwatch_logs.json > /dev/null
+
+      - name: Credential-free compressor smoke test
+        run: python src/log_compressor.py --customer nova-telecom --env prod --id ORD-90412 --source local
+
+      - name: Validate RCA output JSON
+        run: python -m json.tool data/sample_rca_output.json > /dev/null

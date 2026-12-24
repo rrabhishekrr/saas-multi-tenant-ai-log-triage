@@ -1,0 +1,112 @@
+# Subscription Hub tenant registry (v1)
+#
+# sla_tier is the FinOps control for token allocation and model routing.
+# The compressor reads this file before it builds a prompt. It does not ask
+# the model which model to use, and it does not spend tokens to decide.
+#
+#   Platinum — every prod environment
+#     response_sla_minutes: 15
+#     ai_model_tier: sonnet
+#     token_budget and max_context_events are the production token pool.
+#     A live customer incident is allowed the larger budget because the SLA
+#     clock is 15 minutes. Saving tokens here costs more in missed response
+#     time than the model call does. The packet is still compressed. Platinum
+#     raises the ceiling; it does not turn raw CloudWatch text into a prompt.
+#
+#   Standard — every uat environment
+#     response_sla_minutes: 240
+#     ai_model_tier: haiku-fast
+#     The non-production pool is intentionally smaller. UAT and sandbox noise
+#     must not draw on the same token allocation as Nova Telecom or Apex Media
+#     production. A Standard packet that would exceed token_budget loses the
+#     oldest context lines first. The latest error is kept.
+#
+# What is allocated, in order:
+#   1. Tenant isolation. Another customer's log group is never serialized.
+#   2. Identifier match (order_id, subscriber_id, msisdn, or payment_id).
+#   3. A tight execution window around the latest error.
+#   4. A 24-hour signature count in place of repeated error lines.
+#   5. The token_budget ceiling for whatever survived steps 1-4.
+#
+# v2 multi-product expansion:
+#   Add a sibling key under products (for example billing-portal or
+#   identity-gateway). Keep the same shape:
+#     customer -> environment -> tenant_id, sla_tier, response_sla_minutes,
+#     ai_model_tier, token_budget, region, log_group, error_patterns.
+#   v1 reads products.subscription-hub only. v2 selects the product from the
+#   request. Dedup, windowing, and the sla_tier policy check do not change.
+
+schema_version: 1
+
+products:
+  subscription-hub:
+    description: Consumer subscription lifecycle for telco and digital-media tenants
+    customers:
+      nova-telecom:
+        display_name: Nova Telecom
+        environments:
+          # Platinum production pool. 15-minute response. Route to sonnet.
+          prod:
+            tenant_id: tn-nova-7f3a91
+            sla_tier: Platinum
+            response_sla_minutes: 15
+            ai_model_tier: sonnet
+            # FinOps levers for this tier. token_budget is an approximate cap
+            # (4 bytes per token) on the compressed packet, not on the raw pull.
+            token_budget: 4000
+            max_context_events: 12
+            region: us-east-1
+            log_group: /saas/subscription-hub/nova-telecom/prod
+            error_patterns:
+              - "HTTP 502"
+              - "downstream timeout"
+              - "UpstreamTimeout"
+              - "BadGateway"
+          # Standard non-production pool. 240-minute response. Route to haiku-fast.
+          uat:
+            tenant_id: tn-nova-uat-11b4c2
+            sla_tier: Standard
+            response_sla_minutes: 240
+            ai_model_tier: haiku-fast
+            token_budget: 1200
+            max_context_events: 6
+            region: us-east-1
+            log_group: /saas/subscription-hub/nova-telecom/uat
+            error_patterns:
+              - "HTTP 502"
+              - "downstream timeout"
+              - "UpstreamTimeout"
+              - "BadGateway"
+      apex-media:
+        display_name: Apex Media
+        environments:
+          # Same Platinum contract as Nova production, pinned to the EU home region.
+          prod:
+            tenant_id: tn-apex-2c91e0
+            sla_tier: Platinum
+            response_sla_minutes: 15
+            ai_model_tier: sonnet
+            token_budget: 4000
+            max_context_events: 12
+            region: eu-west-1
+            log_group: /saas/subscription-hub/apex-media/prod
+            error_patterns:
+              - "HTTP 502"
+              - "downstream timeout"
+              - "PaymentGatewayTimeout"
+              - "UpstreamTimeout"
+          # Standard pool. Apex UAT cannot spend the Nova production token budget.
+          uat:
+            tenant_id: tn-apex-uat-88e7d3
+            sla_tier: Standard
+            response_sla_minutes: 240
+            ai_model_tier: haiku-fast
+            token_budget: 1200
+            max_context_events: 6
+            region: eu-west-1
+            log_group: /saas/subscription-hub/apex-media/uat
+            error_patterns:
+              - "HTTP 502"
+              - "downstream timeout"
+              - "PaymentGatewayTimeout"
+              - "UpstreamTimeout"

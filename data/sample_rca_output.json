@@ -1,0 +1,320 @@
+{
+  "schema_version": 1,
+  "artifact": "rca_packet",
+  "brief_source": "deterministic_extract",
+  "llm_invocation": "not_called_by_local_cli",
+  "product": "subscription-hub",
+  "customer": "nova-telecom",
+  "environment": "prod",
+  "tenant_id": "tn-nova-7f3a91",
+  "region": "us-east-1",
+  "log_group": "/saas/subscription-hub/nova-telecom/prod",
+  "source": "local",
+  "sla": {
+    "tier": "Platinum",
+    "priority": "P1",
+    "response_sla_minutes": 15,
+    "ai_model_tier": "sonnet",
+    "token_budget": 4000,
+    "max_context_events": 12,
+    "routing_reason": "Platinum routes to sonnet with a 15-minute response clock and a 4000-token ceiling on the compressed packet."
+  },
+  "query": {
+    "identifier": "ORD-90412",
+    "identifier_type": "order_id",
+    "order_id": [
+      "ORD-90412"
+    ],
+    "subscriber_id": [
+      "SUB-440219"
+    ],
+    "msisdn": [
+      "+15551239012"
+    ],
+    "payment_id": [
+      "PAY-778210"
+    ]
+  },
+  "incident": {
+    "status": "error_window_ready",
+    "context_selection": "trace window around the latest error",
+    "latest_error_at": "2026-12-22T13:51:04.000Z",
+    "window_start": "2026-12-22T13:50:00.500Z",
+    "window_end": "2026-12-22T13:51:06.200Z",
+    "observed": "DownstreamTimeout HTTP 502 on provisioning-api ActivateSubscription, 8 time(s) in 24h across 2 signature(s).",
+    "failing_dependency": {
+      "service": "provisioning-api",
+      "operation": "ActivateSubscription",
+      "error_class": "DownstreamTimeout",
+      "status_code": 502,
+      "recurrence_24h": 8
+    }
+  },
+  "triage_brief": {
+    "status": "error_window_ready",
+    "observed": "DownstreamTimeout HTTP 502 on provisioning-api ActivateSubscription, 8 time(s) in 24h across 2 signature(s).",
+    "payment_in_window": "authorized",
+    "order_state_after": "PROVISIONING_FAILED",
+    "distinct_signatures_24h": 2,
+    "priority": "P1",
+    "model_route": "sonnet",
+    "response_sla_minutes": 15
+  },
+  "deduplicated_signatures": [
+    {
+      "signature": "ERROR|502|DownstreamTimeout|provisioning-api|ActivateSubscription",
+      "is_latest": true,
+      "count_24h": 8,
+      "first_seen": "2026-12-21T15:12:44.000Z",
+      "last_seen": "2026-12-22T13:51:04.000Z",
+      "service": "provisioning-api",
+      "operation": "ActivateSubscription",
+      "error_class": "DownstreamTimeout",
+      "status_code": 502,
+      "sample": "DownstreamTimeout HTTP 502 from provisioning-api during ActivateSubscription"
+    },
+    {
+      "signature": "ERROR|504|UpstreamTimeout|catalog-service|GetPlan",
+      "is_latest": false,
+      "count_24h": 2,
+      "first_seen": "2026-12-21T16:02:11.000Z",
+      "last_seen": "2026-12-22T09:14:40.000Z",
+      "service": "catalog-service",
+      "operation": "GetPlan",
+      "error_class": "UpstreamTimeout",
+      "status_code": 504,
+      "sample": "UpstreamTimeout HTTP 504 from catalog-service during GetPlan"
+    }
+  ],
+  "execution_context": [
+    {
+      "at": "2026-12-22T13:50:00.500Z",
+      "level": "INFO",
+      "service": "checkout-api",
+      "operation": "AcceptCheckout",
+      "summary": "checkout-api AcceptCheckout: checkout accepted from the retail portal",
+      "order_state": "CHECKOUT_ACCEPTED",
+      "result": "accepted",
+      "trace_id": "tr-90412-final"
+    },
+    {
+      "at": "2026-12-22T13:50:01.200Z",
+      "level": "INFO",
+      "service": "payments-api",
+      "operation": "AuthorizePayment",
+      "summary": "payments-api AuthorizePayment: payment authorized by the sandbox acquirer",
+      "order_state": "PAYMENT_AUTHORIZED",
+      "result": "authorized",
+      "trace_id": "tr-90412-final"
+    },
+    {
+      "at": "2026-12-22T13:50:02.050Z",
+      "level": "INFO",
+      "service": "number-mgmt",
+      "operation": "ReserveMsisdn",
+      "summary": "number-mgmt ReserveMsisdn: msisdn soft-hold placed; HLR not written",
+      "order_state": "PAYMENT_AUTHORIZED",
+      "result": "reserved",
+      "trace_id": "tr-90412-final"
+    },
+    {
+      "at": "2026-12-22T13:50:03.100Z",
+      "level": "INFO",
+      "service": "provisioning-api",
+      "operation": "ActivateSubscription",
+      "summary": "provisioning-api ActivateSubscription: activate request dispatched to the partner edge",
+      "order_state": "PROVISIONING",
+      "result": "call_started",
+      "trace_id": "tr-90412-final"
+    },
+    {
+      "at": "2026-12-22T13:50:33.450Z",
+      "level": "ERROR",
+      "service": "provisioning-api",
+      "operation": "ActivateSubscription",
+      "summary": "DownstreamTimeout HTTP 502 from provisioning-api during ActivateSubscription",
+      "order_state": "PROVISIONING",
+      "result": "failed",
+      "status_code": 502,
+      "error_class": "DownstreamTimeout",
+      "trace_id": "tr-90412-final"
+    },
+    {
+      "at": "2026-12-22T13:50:33.900Z",
+      "level": "WARN",
+      "service": "provisioning-api",
+      "operation": "RetryActivate",
+      "summary": "provisioning-api RetryActivate: retry scheduled; partner has not acknowledged",
+      "order_state": "PROVISIONING",
+      "result": "retry_scheduled",
+      "trace_id": "tr-90412-final"
+    },
+    {
+      "at": "2026-12-22T13:51:04.000Z",
+      "level": "ERROR",
+      "service": "provisioning-api",
+      "operation": "ActivateSubscription",
+      "summary": "DownstreamTimeout HTTP 502 from provisioning-api during ActivateSubscription",
+      "order_state": "PROVISIONING",
+      "result": "retries_exhausted",
+      "status_code": 502,
+      "error_class": "DownstreamTimeout",
+      "trace_id": "tr-90412-final"
+    },
+    {
+      "at": "2026-12-22T13:51:06.200Z",
+      "level": "INFO",
+      "service": "order-state",
+      "operation": "UpdateOrderState",
+      "summary": "order-state UpdateOrderState: order moved to failed after the retry budget was used",
+      "order_state": "PROVISIONING_FAILED",
+      "result": "failed",
+      "trace_id": "tr-90412-final"
+    }
+  ],
+  "llm_payload": {
+    "product": "subscription-hub",
+    "customer": "nova-telecom",
+    "environment": "prod",
+    "tenant_id": "tn-nova-7f3a91",
+    "region": "us-east-1",
+    "sla_tier": "Platinum",
+    "priority": "P1",
+    "response_sla_minutes": 15,
+    "model_tier": "sonnet",
+    "identifier": "ORD-90412",
+    "identifier_type": "order_id",
+    "related_ids": {
+      "order_id": "ORD-90412",
+      "subscriber_id": "SUB-440219",
+      "msisdn": "+15551239012",
+      "payment_id": "PAY-778210"
+    },
+    "latest_error_at": "2026-12-22T13:51:04.000Z",
+    "payment_in_window": "authorized",
+    "order_state_after": "PROVISIONING_FAILED",
+    "dedup_rule": "Identical error signatures in the 24h ending at the latest error are counted once.",
+    "context_rule": "Same trace_id as the latest error, kept only when it falls inside 5 minutes.",
+    "signatures_24h": [
+      {
+        "signature": "ERROR|502|DownstreamTimeout|provisioning-api|ActivateSubscription",
+        "count_24h": 8,
+        "first_seen": "2026-12-21T15:12:44.000Z",
+        "last_seen": "2026-12-22T13:51:04.000Z",
+        "sample": "DownstreamTimeout HTTP 502 from provisioning-api during ActivateSubscription"
+      },
+      {
+        "signature": "ERROR|504|UpstreamTimeout|catalog-service|GetPlan",
+        "count_24h": 2,
+        "first_seen": "2026-12-21T16:02:11.000Z",
+        "last_seen": "2026-12-22T09:14:40.000Z",
+        "sample": "UpstreamTimeout HTTP 504 from catalog-service during GetPlan"
+      }
+    ],
+    "execution_context": [
+      {
+        "at": "2026-12-22T13:50:00.500Z",
+        "level": "INFO",
+        "service": "checkout-api",
+        "operation": "AcceptCheckout",
+        "summary": "checkout-api AcceptCheckout: checkout accepted from the retail portal",
+        "order_state": "CHECKOUT_ACCEPTED",
+        "result": "accepted",
+        "trace_id": "tr-90412-final"
+      },
+      {
+        "at": "2026-12-22T13:50:01.200Z",
+        "level": "INFO",
+        "service": "payments-api",
+        "operation": "AuthorizePayment",
+        "summary": "payments-api AuthorizePayment: payment authorized by the sandbox acquirer",
+        "order_state": "PAYMENT_AUTHORIZED",
+        "result": "authorized",
+        "trace_id": "tr-90412-final"
+      },
+      {
+        "at": "2026-12-22T13:50:02.050Z",
+        "level": "INFO",
+        "service": "number-mgmt",
+        "operation": "ReserveMsisdn",
+        "summary": "number-mgmt ReserveMsisdn: msisdn soft-hold placed; HLR not written",
+        "order_state": "PAYMENT_AUTHORIZED",
+        "result": "reserved",
+        "trace_id": "tr-90412-final"
+      },
+      {
+        "at": "2026-12-22T13:50:03.100Z",
+        "level": "INFO",
+        "service": "provisioning-api",
+        "operation": "ActivateSubscription",
+        "summary": "provisioning-api ActivateSubscription: activate request dispatched to the partner edge",
+        "order_state": "PROVISIONING",
+        "result": "call_started",
+        "trace_id": "tr-90412-final"
+      },
+      {
+        "at": "2026-12-22T13:50:33.450Z",
+        "level": "ERROR",
+        "service": "provisioning-api",
+        "operation": "ActivateSubscription",
+        "summary": "DownstreamTimeout HTTP 502 from provisioning-api during ActivateSubscription",
+        "order_state": "PROVISIONING",
+        "result": "failed",
+        "status_code": 502,
+        "error_class": "DownstreamTimeout",
+        "trace_id": "tr-90412-final"
+      },
+      {
+        "at": "2026-12-22T13:50:33.900Z",
+        "level": "WARN",
+        "service": "provisioning-api",
+        "operation": "RetryActivate",
+        "summary": "provisioning-api RetryActivate: retry scheduled; partner has not acknowledged",
+        "order_state": "PROVISIONING",
+        "result": "retry_scheduled",
+        "trace_id": "tr-90412-final"
+      },
+      {
+        "at": "2026-12-22T13:51:04.000Z",
+        "level": "ERROR",
+        "service": "provisioning-api",
+        "operation": "ActivateSubscription",
+        "summary": "DownstreamTimeout HTTP 502 from provisioning-api during ActivateSubscription",
+        "order_state": "PROVISIONING",
+        "result": "retries_exhausted",
+        "status_code": 502,
+        "error_class": "DownstreamTimeout",
+        "trace_id": "tr-90412-final"
+      },
+      {
+        "at": "2026-12-22T13:51:06.200Z",
+        "level": "INFO",
+        "service": "order-state",
+        "operation": "UpdateOrderState",
+        "summary": "order-state UpdateOrderState: order moved to failed after the retry budget was used",
+        "order_state": "PROVISIONING_FAILED",
+        "result": "failed",
+        "trace_id": "tr-90412-final"
+      }
+    ],
+    "instruction": "Triage this subscription-hub packet using only the signatures and execution context. Name the failing dependency, whether payment succeeded, the customer impact, and the next operator action. Do not invent log lines or restate healthy traffic."
+  },
+  "finops": {
+    "raw_bytes": 59760,
+    "compressed_bytes": 3825,
+    "reduction_percent": 93.6,
+    "ingested_events": 60,
+    "matched_events": 28,
+    "excluded_events": 32,
+    "error_events_24h": 10,
+    "unique_signatures_24h": 2,
+    "execution_context_events": 8,
+    "estimated_input_tokens_raw": 14940,
+    "estimated_input_tokens_compressed": 957,
+    "token_budget": 4000,
+    "within_token_budget": true,
+    "model_routed_to": "sonnet",
+    "bytes_per_token_assumption": 4,
+    "comparison": "raw_bytes is the UTF-8 size of identifier-matched CloudWatch messages. compressed_bytes is the UTF-8 size of llm_payload as compact JSON. reduction_percent is the share of that matched text kept out of the prompt. Events from other tenants are excluded before this comparison."
+  }
+}

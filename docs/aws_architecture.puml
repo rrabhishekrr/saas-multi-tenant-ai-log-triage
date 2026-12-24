@@ -1,0 +1,57 @@
+@startuml subscription_hub_log_triage
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam backgroundColor #FFFFFF
+skinparam ArrowColor #1F2937
+skinparam DefaultFontColor #111827
+skinparam NoteBackgroundColor #F8FAFC
+skinparam NoteBorderColor #94A3B8
+skinparam RectangleBorderColor #1F2937
+skinparam DatabaseBorderColor #1F2937
+skinparam StorageBorderColor #1F2937
+
+title Subscription Hub v1\nDeterministic Log Triage and FinOps Compressor
+
+actor "Support / Delivery Engineer" as Engineer
+
+rectangle "Amazon API Gateway\nPOST /triage" as APIGW
+rectangle "AWS Lambda\nDeterministic Log Compressor" as Lambda
+rectangle "IAM Execution Role\nleast privilege, no static keys" as Role
+database "Amazon CloudWatch Logs Insights\ntenant log group" as CW
+storage "Amazon S3\nTenant YAML config" as Config
+rectangle "Amazon Bedrock\nTier-routed LLM RCA" as Bedrock
+storage "Amazon S3\nAudit archive" as Audit
+
+Engineer --> APIGW : customer, environment, identifier\n(order, subscriber, msisdn, or payment)
+APIGW --> Lambda : invoke\ncredentials stay on the role
+Lambda ..> Role : ambient credentials\n(Lambda execution role or AWS SSO)
+Lambda --> Config : GetObject tenants.yaml\nsla_tier, model, log group
+Lambda --> CW : StartQuery\nscoped to the tenant log group
+CW --> Lambda : matching events only
+Lambda --> Bedrock : compressed packet\nPlatinum -> sonnet (15 min)\nStandard -> haiku-fast (240 min)
+Bedrock --> Lambda : root-cause analysis
+Lambda --> Audit : PutObject\nRCA packet and token stats
+Lambda --> APIGW : triage response
+APIGW --> Engineer : answer inside the response SLA
+
+note right of Role
+  Least privilege on this role:
+  logs:StartQuery
+  logs:GetQueryResults
+  logs:StopQuery
+  on the tenant log group.
+  s3:GetObject on the config object.
+  s3:PutObject on the audit prefix.
+  bedrock:InvokeModel only for the
+  approved sonnet and haiku profiles.
+  No static access keys.
+end note
+
+note bottom of Lambda
+  sla_tier chooses the model
+  before the prompt is built.
+  The prompt is the compressed
+  packet, not the raw log pull.
+  24h repeats become a count.
+end note
+@enduml
